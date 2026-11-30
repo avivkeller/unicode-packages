@@ -1,6 +1,6 @@
 {
   "name": "unicode-character-properties",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The properties of a character in one place: general category, script, block, age, East Asian width and vertical orientation, based on the official Unicode Character Database",
   "keywords": [
     "unicode",

@@ -1,6 +1,6 @@
 {
   "name": "cldr-format-unit",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Unit conversion, regional unit preferences and measurement formatting, based on the Unicode CLDR",
   "keywords": [
     "unicode",

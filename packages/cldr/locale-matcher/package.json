@@ -1,6 +1,6 @@
 {
   "name": "cldr-locale-matcher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pick the best supported locale for a user's preferred languages, as ICU's LocaleMatcher does, with the language matching data of the Unicode CLDR (UTS #35)",
   "keywords": [
     "unicode",

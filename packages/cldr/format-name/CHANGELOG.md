@@ -1,5 +1,11 @@
 # cldr-format-name
 
+## 1.2.1
+
+### Patch Changes
+
+- Rebuilt from the latest Unicode data
+
 ## 1.2.0
 
 ### Minor Changes

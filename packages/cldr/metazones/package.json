@@ -1,6 +1,6 @@
 {
   "name": "cldr-metazones",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Group IANA time zones into metazones (\"America/Los_Angeles\" is in \"America_Pacific\"), for time zone pickers, based on the Unicode CLDR",
   "keywords": [
     "unicode",

@@ -1,6 +1,6 @@
 {
   "name": "cldr-region-languages",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find the languages spoken in a country or region, with their official status and share of the population, based on the Unicode CLDR",
   "keywords": [
     "unicode",

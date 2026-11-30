@@ -1,5 +1,11 @@
 # cldr-windows-zones
 
+## 1.1.1
+
+### Patch Changes
+
+- Rebuilt from the latest Unicode data
+
 ## 1.1.0
 
 ### Minor Changes
