@@ -1,3 +1,4 @@
+import { caseMappings } from "@internal/build/sources/casing";
 import * as cldr from "@internal/build/sources/cldr";
 import {
   ANCHOR_END,
@@ -10,7 +11,6 @@ import {
   RULES,
   SEGMENT,
   STRINGS,
-  USE,
   WORD_BREAK,
 } from "../format.mjs";
 import { CodePointSet } from "./code-point-set.mjs";
@@ -25,21 +25,27 @@ const MAX_INDEX_GAP = 16;
 const CURSOR_MARK = Symbol("cursor");
 
 const registry = await loadRegistry();
+const lowercaseRules = await loadLowercaseRules();
 const scriptNamesByCode = scriptNames();
 
 export function canonicalId(id) {
   return lookup(id)?.id;
 }
 
+/** The ID of the transform that reverses `id`, if CLDR defines one */
+export function inverseId(id) {
+  const { source, target, variant } = lookup(id);
+  return lookup(`${target}-${source}${variant}`)?.id;
+}
+
 export function registeredIds() {
   return registry;
 }
 
+// A transform used in several places compiles to one shared node
 export class Compiler {
-  constructor(shared) {
-    this.shared = shared;
-    this.cache = new Map();
-  }
+  cache = new Map();
+  lowercase = null;
 
   compile(id) {
     const entry = lookup(id);
@@ -57,10 +63,7 @@ export class Compiler {
 
   compileFile({ text, direction }) {
     const parsed = parseTransformRules(text, direction);
-    // As in ICU, the global filter of rules without "::" transforms is unused
-    const hasTransforms = parsed.steps.some((step) => step.kind !== "rules");
-    const filter = hasTransforms && parsed.filter ? toSet(parsed.filter) : null;
-
+    const filter = parsed.filter && toSet(parsed.filter);
     const children = [];
     for (const step of parsed.steps) {
       if (step.kind === "rules") {
@@ -82,7 +85,8 @@ export class Compiler {
     return [COMPOUND, filter, children];
   }
 
-  // As in ICU, the first filter of consecutive "::" rules applies to all
+  // UTS #35 has no filters on "::" IDs. As in ICU, the first one in a run of
+  // "::" rules applies to the run, and replaces the transform's own filter.
   compileBlock(ids) {
     const children = [];
     for (const id of ids) {
@@ -100,16 +104,26 @@ export class Compiler {
     if (source.toLowerCase() === "any" && variant === "") {
       const upper = target.toUpperCase();
       if (NORMALIZATION_FORMS.has(upper)) return [NORMALIZE, set, upper];
+      if (upper === "LOWER") {
+        this.lowercase ??= this.compileFile({
+          text: lowercaseRules,
+          direction: "forward",
+        });
+        return withFilter(this.lowercase, set);
+      }
       if (upper === "NULL") return null;
       if (upper === "BREAKINTERNAL") return [WORD_BREAK, set];
     }
     const name = `${source}-${target}${variant ? `/${variant}` : ""}`;
     const entry = lookup(name);
     if (entry === undefined) throw new Error(`Unknown transform: ${name}`);
-    if (this.shared.has(entry.id)) return [USE, set, entry.id];
     const node = this.compileEntry(entry);
-    return set === null ? node : [node[0], set, ...node.slice(2)];
+    return withFilter(node, set);
   }
+}
+
+function withFilter(node, set) {
+  return set === null ? node : [node[0], set, ...node.slice(2)];
 }
 
 function lookup(id) {
@@ -122,6 +136,32 @@ function lookup(id) {
   return registry.get(
     `${name(source)}-${name(target)}${variant}`.toLowerCase(),
   );
+}
+
+// Any-Lower is the full lowercase mapping of the Unicode Standard (§3.13)
+async function loadLowercaseRules() {
+  const { mappings, conditional } = await caseMappings("lower");
+  const escape = (codePoints) =>
+    codePoints.map((codePoint) => `\\x{${codePoint.toString(16)}}`).join("");
+  const rules = [];
+  for (const { codePoint, contexts, mapping } of conditional) {
+    if (contexts.join() !== "Final_Sigma") {
+      throw new Error(`Unsupported case mapping context: ${contexts}`);
+    }
+    const char = escape([codePoint]);
+    const otherwise = escape(mappings.get(codePoint) ?? [codePoint]);
+    const ignorable = "[[:Case_Ignorable:]-[:Cased:]]*";
+    rules.push(
+      `[:Cased:] ${ignorable} { ${char} } ${ignorable} [:Cased:] → ${otherwise} ;`,
+      `[:Cased:] ${ignorable} { ${char} → ${escape(mapping)} ;`,
+    );
+  }
+  for (const [codePoint, mapping] of mappings) {
+    if (mapping.length !== 1 || mapping[0] !== codePoint) {
+      rules.push(`${escape([codePoint])} → ${escape(mapping)} ;`);
+    }
+  }
+  return rules.join("\n");
 }
 
 async function loadRegistry() {
@@ -139,29 +179,29 @@ async function loadRegistry() {
       `transforms/${metadata._rulesFile}`,
     );
     const variant = metadata._variant ? `/${metadata._variant}` : "";
-    const register = (direction, ids) => {
-      const aliases = ids.filter(Boolean);
+    const register = (direction, source, target, ids) => {
+      const aliases = [...ids, `${source}-${target}${variant}`].filter(Boolean);
       // Prefer script names to codes: "Han-Latin", not "Hans-Latn"
       const names = aliases.filter((alias) => !alias.includes("-t-"));
       const id =
         names.find((alias) => !/^[A-Z][a-z]{3}-[A-Z][a-z]{3}$/.test(alias)) ??
         names[0];
-      const entry = { id, file: metadata._rulesFile, text, direction };
+      const file = metadata._rulesFile;
+      const entry = { id, file, text, direction, source, target, variant };
       for (const alias of aliases) {
         const key = alias.toLowerCase();
         if (!entries.has(key)) entries.set(key, entry);
       }
     };
     const split = (aliases) => aliases?.split(" ") ?? [];
-    register("forward", [
+    const { _source: source, _target: target } = metadata;
+    register("forward", source, target, [
       ...split(metadata._alias),
-      `${metadata._source}-${metadata._target}${variant}`,
       ...split(metadata._aliasBcp47),
     ]);
     if (metadata._direction === "both") {
-      register("reverse", [
+      register("reverse", target, source, [
         ...split(metadata._backwardAlias),
-        `${metadata._target}-${metadata._source}${variant}`,
         ...split(metadata._backwardAliasBcp47),
       ]);
     }

@@ -20,9 +20,6 @@ export const FORM = 2;
 
 export const WORD_BREAK = 3;
 
-export const USE = 4;
-export const SHARED_ID = 2;
-
 // Rules: trailing items may be missing, and 0 is an empty context
 export const KEY = 0;
 export const OUTPUT = 1;

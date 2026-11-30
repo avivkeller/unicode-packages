@@ -1,8 +1,10 @@
+import { resolveProperty } from "./properties.mjs";
+
 const PATTERN_WHITE_SPACE = /[\t-\r \x85\u200e\u200f\u2028\u2029]/u;
 
-// ICU's u_isIDStart() and u_isIDPart(), without its ignorable controls
-const ID_START = /[\p{L}\p{Nl}]/u;
-const ID_PART = /[\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\p{Cf}]/u;
+// Names are UAX #31 identifiers, as UTS #35 specifies
+const ID_START = resolveProperty("ID_Start");
+const ID_CONTINUE = resolveProperty("ID_Continue");
 
 const CONTROL_ESCAPES = {
   a: 7,
@@ -37,7 +39,7 @@ export function parseIdentifier(text, pos) {
   let end = pos;
   while (end < text.length) {
     const char = charAt(text, end);
-    if (end === pos ? !ID_START.test(char) : !ID_PART.test(char)) break;
+    if (!(end === pos ? ID_START : ID_CONTINUE).has(char.codePointAt(0))) break;
     end += char.length;
   }
   return { name: text.slice(pos, end), end };

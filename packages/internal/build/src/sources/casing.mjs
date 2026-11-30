@@ -66,6 +66,16 @@ const PROPERTIES = {
   Combining_Other: async () => (await caseData).combiningOther,
 };
 
+/** The full mappings of a kind, and its conditional rules for any language */
+export async function caseMappings(kind) {
+  const { mappings, rules } = await caseData;
+  const conditional = [...rules.values()]
+    .flat()
+    .filter((rule) => rule.language === null)
+    .map((rule) => ({ ...rule, mapping: rule[kind] }));
+  return { mappings: mappings[kind], conditional };
+}
+
 export const casingVersion = () =>
   ucd.version("SpecialCasing.txt", "DerivedCoreProperties.txt", "PropList.txt");
 

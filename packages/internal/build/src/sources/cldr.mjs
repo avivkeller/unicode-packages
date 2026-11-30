@@ -1,4 +1,5 @@
 // Downloaded rather than installed, so every build uses the latest cldr-json
+import { ZipBuffer } from "node:zlib";
 import { parseTarGzip } from "nanotar";
 import { download, memoizer } from "../fetch.mjs";
 
@@ -54,4 +55,25 @@ export const localeData = (name, section) =>
         result.set(locale, JSON.parse(contents).main[locale][section]);
     }
     return result;
+  });
+
+/**
+ * The files of a directory of CLDR's common/testData, by name
+ * @param {string} directory - Such as "transforms"
+ * @param {string} release - The CLDR version, such as a package's VERSION
+ * @returns {Promise<Map<string, string>>}
+ */
+export const testData = (directory, release) =>
+  memo(`testData:${release}:${directory}`, async () => {
+    const name = release.replace(/(\.0)+$/, "");
+    const url = `https://www.unicode.org/Public/cldr/${name}/cldr-common-${name}.zip`;
+    const prefix = `common/testData/${directory}/`;
+    const archive = new ZipBuffer(await download(url, { immutable: true }));
+    const files = new Map();
+    for (const [path, entry] of archive) {
+      if (!entry.isFile || !path.startsWith(prefix)) continue;
+      const file = path.slice(prefix.length);
+      files.set(file, (await entry.content()).toString());
+    }
+    return files;
   });

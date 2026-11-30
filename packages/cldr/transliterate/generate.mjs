@@ -1,58 +1,56 @@
 import * as cldr from "@internal/build/sources/cldr";
-import { canonicalId, Compiler, registeredIds } from "./compiler/compile.mjs";
+import {
+  canonicalId,
+  Compiler,
+  inverseId,
+  registeredIds,
+} from "./compiler/compile.mjs";
 import { scriptNames, scriptRanges } from "./compiler/properties.mjs";
+import { CHILDREN, COMPOUND, RULES, TYPE } from "./format.mjs";
 
 export const VERSION = await cldr.version();
 
-const TRANSFORMS = [
-  "Arabic-Latin",
-  "Armenian-Latin",
-  "Bengali-Latin",
-  "Bopomofo-Latin",
-  "Cyrillic-Latin",
-  "Devanagari-Latin",
-  "Ethiopic-Latin",
-  "Georgian-Latin",
-  "Greek-Latin",
-  "Gujarati-Latin",
-  "Gurmukhi-Latin",
-  "Han-Latin",
-  "Hangul-Latin",
-  "Hant-Latn",
-  "Hebrew-Latin",
-  "Hiragana-Latin",
-  "Kannada-Latin",
-  "Katakana-Latin",
-  "Latin-ASCII",
-  "Malayalam-Latin",
-  "Myanmar-Latin",
-  "Oriya-Latin",
-  "Syriac-Latin",
-  "Tamil-Latin",
-  "Telugu-Latin",
-  "Thaana-Latin",
-  "Thai-Latin",
-];
-const SHARED = ["Han-Latin", "InterIndic-Latin", "Katakana-Latin"];
-
+// As in ICU's Any-Latin, each script uses "<script name>-Latin" if it exists
 const names = scriptNames();
 const scriptTransforms = new Map();
 for (const [code, set] of scriptRanges()) {
   if (set.isEmpty || code === "Latn") continue;
   const id = canonicalId(`${names.get(code)}-Latin`);
-  if (id === undefined) continue;
-  if (!TRANSFORMS.includes(id)) {
-    throw new Error(`Any-Latin uses ${id}: add it to the package`);
+  if (id !== undefined) scriptTransforms.set(code, id);
+}
+const anyLatinIds = [...new Set(scriptTransforms.values())].sort();
+
+// Also Traditional Chinese readings, and Latin-ASCII for toLatin's `ascii`
+const forward = [...anyLatinIds, "Hant-Latn", "Latin-ASCII"];
+const compiler = new Compiler();
+const hasRules = (node) =>
+  node[TYPE] === RULES ||
+  (node[TYPE] === COMPOUND && node[CHILDREN].some(hasRules));
+const ids = new Set(forward);
+for (const id of forward) {
+  const inverse = inverseId(id);
+  if (inverse !== undefined && hasRules(compiler.compile(inverse))) {
+    ids.add(inverse);
   }
-  scriptTransforms.set(code, id);
 }
 
-export const ANY_LATIN_IDS = [...new Set(scriptTransforms.values())].sort();
+export const TRANSFORMS = {};
+for (const id of [...ids].sort()) TRANSFORMS[id] = compiler.compile(id);
+
+export const ANY_LATIN = anyLatinIds.map((id) => TRANSFORMS[id]);
+
+// "Cyrillic-Latin" is CYRILLIC_LATIN
+export default Object.fromEntries(
+  Object.entries(TRANSFORMS).map(([id, transform]) => [
+    id.toUpperCase().replace(/\W/g, "_"),
+    transform,
+  ]),
+);
 
 const scriptValue = (code) => {
   if (code === "Zyyy" || code === "Zinh") return 0;
   const id = scriptTransforms.get(code);
-  return id === undefined ? 1 : 2 + ANY_LATIN_IDS.indexOf(id);
+  return id === undefined ? 1 : 2 + anyLatinIds.indexOf(id);
 };
 const ranges = [];
 for (const [code, set] of scriptRanges()) {
@@ -70,41 +68,5 @@ export const SCRIPT_RUNS = [starts, values];
 
 export const ALIASES = new Map();
 for (const [alias, { id }] of registeredIds()) {
-  if (TRANSFORMS.includes(id)) ALIASES.set(alias, id);
+  if (ids.has(id)) ALIASES.set(alias, id);
 }
-
-const compiler = new Compiler(new Set(SHARED));
-const compiled = {};
-for (const id of [...TRANSFORMS, ...SHARED]) {
-  compiled[id.toUpperCase().replace(/-/g, "_")] = compiler.compile(id);
-}
-export const {
-  ARABIC_LATIN,
-  ARMENIAN_LATIN,
-  BENGALI_LATIN,
-  BOPOMOFO_LATIN,
-  CYRILLIC_LATIN,
-  DEVANAGARI_LATIN,
-  ETHIOPIC_LATIN,
-  GEORGIAN_LATIN,
-  GREEK_LATIN,
-  GUJARATI_LATIN,
-  GURMUKHI_LATIN,
-  HAN_LATIN,
-  HANGUL_LATIN,
-  HANT_LATN,
-  HEBREW_LATIN,
-  HIRAGANA_LATIN,
-  INTERINDIC_LATIN,
-  KANNADA_LATIN,
-  KATAKANA_LATIN,
-  LATIN_ASCII,
-  MALAYALAM_LATIN,
-  MYANMAR_LATIN,
-  ORIYA_LATIN,
-  SYRIAC_LATIN,
-  TAMIL_LATIN,
-  TELUGU_LATIN,
-  THAANA_LATIN,
-  THAI_LATIN,
-} = compiled;

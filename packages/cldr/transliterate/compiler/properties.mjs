@@ -9,6 +9,18 @@ function looseName(name) {
   return name.replace(/[\s_-]/g, "").toLowerCase();
 }
 
+// Each file is a request to unicode.org, so they are fetched together
+await Promise.all(
+  [
+    "Blocks.txt",
+    "PropertyAliases.txt",
+    "PropertyValueAliases.txt",
+    "Scripts.txt",
+    "extracted/DerivedCombiningClass.txt",
+    "extracted/DerivedGeneralCategory.txt",
+    ...BINARY_PROPERTY_FILES,
+  ].map((file) => ucd.text(file)),
+);
 const valueAliases = await loadValueAliases();
 const propertyNames = await loadPropertyNames();
 const generalCategories = await loadPartition(

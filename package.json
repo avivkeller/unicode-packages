@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "build": "node --disable-warning=ExperimentalWarning packages/internal/build/src/build.mjs",
-    "test": "node --test \"packages/*/*/test/**/*.test.mjs\"",
+    "test": "node --disable-warning=ExperimentalWarning --test \"packages/*/*/test/**/*.test.mjs\"",
     "lint": "eslint . && node packages/internal/build/src/check-changesets.mjs",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

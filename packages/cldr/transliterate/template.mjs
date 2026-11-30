@@ -3,7 +3,7 @@ import { inSet, lookupRange, toCodePoints } from "@internal/helpers/tables";
 import { normalize } from "unicode-normalize";
 import {
   ALIASES,
-  ANY_LATIN_IDS,
+  ANY_LATIN,
   ARABIC_LATIN,
   ARMENIAN_LATIN,
   BENGALI_LATIN,
@@ -20,10 +20,32 @@ import {
   HANT_LATN,
   HEBREW_LATIN,
   HIRAGANA_LATIN,
-  INTERINDIC_LATIN,
   KANNADA_LATIN,
   KATAKANA_LATIN,
+  LATIN_ARABIC,
+  LATIN_ARMENIAN,
   LATIN_ASCII,
+  LATIN_BENGALI,
+  LATIN_BOPOMOFO,
+  LATIN_CYRILLIC,
+  LATIN_DEVANAGARI,
+  LATIN_ETHIOPIC,
+  LATIN_GEORGIAN,
+  LATIN_GREEK,
+  LATIN_GUJARATI,
+  LATIN_GURMUKHI,
+  LATIN_HANGUL,
+  LATIN_HEBREW,
+  LATIN_HIRAGANA,
+  LATIN_KANNADA,
+  LATIN_KATAKANA,
+  LATIN_MALAYALAM,
+  LATIN_ORIYA,
+  LATIN_SYRIAC,
+  LATIN_TAMIL,
+  LATIN_TELUGU,
+  LATIN_THAANA,
+  LATIN_THAI,
   MALAYALAM_LATIN,
   MYANMAR_LATIN,
   ORIYA_LATIN,
@@ -33,6 +55,7 @@ import {
   TELUGU_LATIN,
   THAANA_LATIN,
   THAI_LATIN,
+  TRANSFORMS,
   VERSION,
 } from "#generated";
 import {
@@ -59,9 +82,7 @@ import {
   SEGMENT,
   SEGMENTS,
   SETS,
-  SHARED_ID,
   TYPE,
-  USE,
   VALUES,
 } from "./format.mjs";
 
@@ -75,52 +96,7 @@ const WORD_BREAK_CONTEXT = 8;
 
 let wordSegmenter;
 
-const INTERINDIC = { "InterIndic-Latin": INTERINDIC_LATIN };
-const bengali = /* @__PURE__ */ link(BENGALI_LATIN, INTERINDIC);
-const devanagari = /* @__PURE__ */ link(DEVANAGARI_LATIN, INTERINDIC);
-const gujarati = /* @__PURE__ */ link(GUJARATI_LATIN, INTERINDIC);
-const gurmukhi = /* @__PURE__ */ link(GURMUKHI_LATIN, INTERINDIC);
-const hant = /* @__PURE__ */ link(HANT_LATN, { "Han-Latin": HAN_LATIN });
-const hiragana = /* @__PURE__ */ link(HIRAGANA_LATIN, {
-  "Katakana-Latin": KATAKANA_LATIN,
-});
-const kannada = /* @__PURE__ */ link(KANNADA_LATIN, INTERINDIC);
-const malayalam = /* @__PURE__ */ link(MALAYALAM_LATIN, INTERINDIC);
-const oriya = /* @__PURE__ */ link(ORIYA_LATIN, INTERINDIC);
-const tamil = /* @__PURE__ */ link(TAMIL_LATIN, INTERINDIC);
-const telugu = /* @__PURE__ */ link(TELUGU_LATIN, INTERINDIC);
-
-/** @type {Record<string, Array>} */
-const TRANSFORMS = {
-  "Arabic-Latin": ARABIC_LATIN,
-  "Armenian-Latin": ARMENIAN_LATIN,
-  "Bengali-Latin": bengali,
-  "Bopomofo-Latin": BOPOMOFO_LATIN,
-  "Cyrillic-Latin": CYRILLIC_LATIN,
-  "Devanagari-Latin": devanagari,
-  "Ethiopic-Latin": ETHIOPIC_LATIN,
-  "Georgian-Latin": GEORGIAN_LATIN,
-  "Greek-Latin": GREEK_LATIN,
-  "Gujarati-Latin": gujarati,
-  "Gurmukhi-Latin": gurmukhi,
-  "Han-Latin": HAN_LATIN,
-  "Hangul-Latin": HANGUL_LATIN,
-  "Hant-Latn": hant,
-  "Hebrew-Latin": HEBREW_LATIN,
-  "Hiragana-Latin": hiragana,
-  "Kannada-Latin": kannada,
-  "Katakana-Latin": KATAKANA_LATIN,
-  "Latin-ASCII": LATIN_ASCII,
-  "Malayalam-Latin": malayalam,
-  "Myanmar-Latin": MYANMAR_LATIN,
-  "Oriya-Latin": oriya,
-  "Syriac-Latin": SYRIAC_LATIN,
-  "Tamil-Latin": tamil,
-  "Telugu-Latin": telugu,
-  "Thaana-Latin": THAANA_LATIN,
-  "Thai-Latin": THAI_LATIN,
-};
-const ANY_LATIN = "Any-Latin";
+const ANY_LATIN_ID = "Any-Latin";
 
 /**
  * Transliterates text with a CLDR transform, as ICU does
@@ -156,250 +132,76 @@ export function toLatin(text, { ascii = false } = {}) {
  * @returns {string[]}
  */
 export function getTransformIds() {
-  return [ANY_LATIN, ...new Set(ALIASES.values())].sort();
+  return [ANY_LATIN_ID, ...new Set(ALIASES.values())].sort();
 }
 
 /**
- * @param {string} text
- * @returns {string}
+ * @param {Array} transform
+ * @returns {(text: string) => string}
  */
-export function arabicToLatin(text) {
-  return run(ARABIC_LATIN, text);
+function transformer(transform) {
+  return (text) => run(transform, text);
 }
 
-/**
- * @param {string} text
- * @returns {string}
- */
-export function armenianToLatin(text) {
-  return run(ARMENIAN_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function bengaliToLatin(text) {
-  return run(bengali, text);
-}
-
-/**
- * To pinyin with tone numbers: "ㄋㄧˇ ㄏㄠˇ" → "ni3 hao3"
- * @param {string} text
- * @returns {string}
- */
-export function bopomofoToLatin(text) {
-  return run(BOPOMOFO_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function cyrillicToLatin(text) {
-  return run(CYRILLIC_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function devanagariToLatin(text) {
-  return run(devanagari, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function ethiopicToLatin(text) {
-  return run(ETHIOPIC_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function georgianToLatin(text) {
-  return run(GEORGIAN_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function greekToLatin(text) {
-  return run(GREEK_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function gujaratiToLatin(text) {
-  return run(gujarati, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function gurmukhiToLatin(text) {
-  return run(gurmukhi, text);
-}
-
-/**
- * To pinyin, with Simplified Chinese readings: "你好" → "nǐ hǎo"
- * @param {string} text
- * @returns {string}
- */
-export function hanToLatin(text) {
-  return run(HAN_LATIN, text);
-}
-
-/**
- * To pinyin, with Traditional Chinese readings: "沈" → "chén"
- * @param {string} text
- * @returns {string}
- */
-export function hantToLatin(text) {
-  return run(hant, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function hangulToLatin(text) {
-  return run(HANGUL_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function hebrewToLatin(text) {
-  return run(HEBREW_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function hiraganaToLatin(text) {
-  return run(hiragana, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function kannadaToLatin(text) {
-  return run(kannada, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function katakanaToLatin(text) {
-  return run(KATAKANA_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function latinToAscii(text) {
-  return run(LATIN_ASCII, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function malayalamToLatin(text) {
-  return run(malayalam, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function myanmarToLatin(text) {
-  return run(MYANMAR_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function oriyaToLatin(text) {
-  return run(oriya, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function syriacToLatin(text) {
-  return run(SYRIAC_LATIN, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function tamilToLatin(text) {
-  return run(tamil, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function teluguToLatin(text) {
-  return run(telugu, text);
-}
-
-/**
- * @param {string} text
- * @returns {string}
- */
-export function thaanaToLatin(text) {
-  return run(THAANA_LATIN, text);
-}
-
-/**
- * ISO 11940, with spaces inserted between words
- * @param {string} text
- * @returns {string}
- */
-export function thaiToLatin(text) {
-  return run(THAI_LATIN, text);
-}
+export const arabicToLatin = /* @__PURE__ */ transformer(ARABIC_LATIN);
+export const armenianToLatin = /* @__PURE__ */ transformer(ARMENIAN_LATIN);
+export const bengaliToLatin = /* @__PURE__ */ transformer(BENGALI_LATIN);
+/** To pinyin with tone numbers: "ㄋㄧˇ ㄏㄠˇ" → "ni3 hao3" */
+export const bopomofoToLatin = /* @__PURE__ */ transformer(BOPOMOFO_LATIN);
+export const cyrillicToLatin = /* @__PURE__ */ transformer(CYRILLIC_LATIN);
+export const devanagariToLatin = /* @__PURE__ */ transformer(DEVANAGARI_LATIN);
+export const ethiopicToLatin = /* @__PURE__ */ transformer(ETHIOPIC_LATIN);
+export const georgianToLatin = /* @__PURE__ */ transformer(GEORGIAN_LATIN);
+export const greekToLatin = /* @__PURE__ */ transformer(GREEK_LATIN);
+export const gujaratiToLatin = /* @__PURE__ */ transformer(GUJARATI_LATIN);
+export const gurmukhiToLatin = /* @__PURE__ */ transformer(GURMUKHI_LATIN);
+/** To pinyin, with Simplified Chinese readings: "你好" → "nǐ hǎo" */
+export const hanToLatin = /* @__PURE__ */ transformer(HAN_LATIN);
+export const hangulToLatin = /* @__PURE__ */ transformer(HANGUL_LATIN);
+/** To pinyin, with Traditional Chinese readings: "沈" → "chén" */
+export const hantToLatin = /* @__PURE__ */ transformer(HANT_LATN);
+export const hebrewToLatin = /* @__PURE__ */ transformer(HEBREW_LATIN);
+export const hiraganaToLatin = /* @__PURE__ */ transformer(HIRAGANA_LATIN);
+export const kannadaToLatin = /* @__PURE__ */ transformer(KANNADA_LATIN);
+export const katakanaToLatin = /* @__PURE__ */ transformer(KATAKANA_LATIN);
+export const latinToAscii = /* @__PURE__ */ transformer(LATIN_ASCII);
+export const latinToArabic = /* @__PURE__ */ transformer(LATIN_ARABIC);
+export const latinToArmenian = /* @__PURE__ */ transformer(LATIN_ARMENIAN);
+export const latinToBengali = /* @__PURE__ */ transformer(LATIN_BENGALI);
+/** From pinyin with tone numbers: "ni3 hao3" → "ㄋㄧˇ ㄏㄠˇ" */
+export const latinToBopomofo = /* @__PURE__ */ transformer(LATIN_BOPOMOFO);
+export const latinToCyrillic = /* @__PURE__ */ transformer(LATIN_CYRILLIC);
+export const latinToDevanagari = /* @__PURE__ */ transformer(LATIN_DEVANAGARI);
+export const latinToEthiopic = /* @__PURE__ */ transformer(LATIN_ETHIOPIC);
+export const latinToGeorgian = /* @__PURE__ */ transformer(LATIN_GEORGIAN);
+export const latinToGreek = /* @__PURE__ */ transformer(LATIN_GREEK);
+export const latinToGujarati = /* @__PURE__ */ transformer(LATIN_GUJARATI);
+export const latinToGurmukhi = /* @__PURE__ */ transformer(LATIN_GURMUKHI);
+export const latinToHangul = /* @__PURE__ */ transformer(LATIN_HANGUL);
+export const latinToHebrew = /* @__PURE__ */ transformer(LATIN_HEBREW);
+export const latinToHiragana = /* @__PURE__ */ transformer(LATIN_HIRAGANA);
+export const latinToKannada = /* @__PURE__ */ transformer(LATIN_KANNADA);
+export const latinToKatakana = /* @__PURE__ */ transformer(LATIN_KATAKANA);
+export const latinToMalayalam = /* @__PURE__ */ transformer(LATIN_MALAYALAM);
+export const latinToOriya = /* @__PURE__ */ transformer(LATIN_ORIYA);
+export const latinToSyriac = /* @__PURE__ */ transformer(LATIN_SYRIAC);
+export const latinToTamil = /* @__PURE__ */ transformer(LATIN_TAMIL);
+export const latinToTelugu = /* @__PURE__ */ transformer(LATIN_TELUGU);
+export const latinToThaana = /* @__PURE__ */ transformer(LATIN_THAANA);
+export const latinToThai = /* @__PURE__ */ transformer(LATIN_THAI);
+export const malayalamToLatin = /* @__PURE__ */ transformer(MALAYALAM_LATIN);
+export const myanmarToLatin = /* @__PURE__ */ transformer(MYANMAR_LATIN);
+export const oriyaToLatin = /* @__PURE__ */ transformer(ORIYA_LATIN);
+export const syriacToLatin = /* @__PURE__ */ transformer(SYRIAC_LATIN);
+export const tamilToLatin = /* @__PURE__ */ transformer(TAMIL_LATIN);
+export const teluguToLatin = /* @__PURE__ */ transformer(TELUGU_LATIN);
+export const thaanaToLatin = /* @__PURE__ */ transformer(THAANA_LATIN);
+/** ISO 11940, with spaces inserted between words */
+export const thaiToLatin = /* @__PURE__ */ transformer(THAI_LATIN);
 
 function run(transform, text) {
   assertString(text);
   return fromCodePoints(apply(transform, toCodePoints(text), null));
-}
-
-function link(transform, shared) {
-  if (transform[TYPE] === USE) {
-    const target = shared[transform[SHARED_ID]];
-    const filter = transform[FILTER];
-    return filter === null
-      ? target
-      : [target[TYPE], filter, ...target.slice(2)];
-  }
-  if (transform[TYPE] === COMPOUND) {
-    return [
-      COMPOUND,
-      transform[FILTER],
-      transform[CHILDREN].map((child) => link(child, shared)),
-    ];
-  }
-  return transform;
 }
 
 // Levels are { output, pending, outer }; pending is reversed (next code point last)
@@ -736,8 +538,7 @@ function anyLatin(input) {
     if (script < 2) {
       append(output, run);
     } else {
-      const transform = TRANSFORMS[ANY_LATIN_IDS[script - 2]];
-      append(output, apply(transform, run, level));
+      append(output, apply(ANY_LATIN[script - 2], run, level));
     }
   }
   return output;
@@ -776,13 +577,36 @@ export default /* @__PURE__ */ Object.assign(transliterate, {
   gujaratiToLatin,
   gurmukhiToLatin,
   hanToLatin,
-  hantToLatin,
   hangulToLatin,
+  hantToLatin,
   hebrewToLatin,
   hiraganaToLatin,
   kannadaToLatin,
   katakanaToLatin,
   latinToAscii,
+  latinToArabic,
+  latinToArmenian,
+  latinToBengali,
+  latinToBopomofo,
+  latinToCyrillic,
+  latinToDevanagari,
+  latinToEthiopic,
+  latinToGeorgian,
+  latinToGreek,
+  latinToGujarati,
+  latinToGurmukhi,
+  latinToHangul,
+  latinToHebrew,
+  latinToHiragana,
+  latinToKannada,
+  latinToKatakana,
+  latinToMalayalam,
+  latinToOriya,
+  latinToSyriac,
+  latinToTamil,
+  latinToTelugu,
+  latinToThaana,
+  latinToThai,
   malayalamToLatin,
   myanmarToLatin,
   oriyaToLatin,
