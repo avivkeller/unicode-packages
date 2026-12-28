@@ -1,6 +1,6 @@
 {
   "name": "cldr-region-containment",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find whether a country is in a continent, a UN region, the EU or the eurozone, and list the countries of a region, based on the Unicode CLDR",
   "keywords": [
     "unicode",

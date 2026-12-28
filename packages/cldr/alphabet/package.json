@@ -1,6 +1,6 @@
 {
   "name": "cldr-alphabet",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The alphabet of a language: its letters in order, the A–Z labels of its index, and its digits and punctuation, based on the Unicode CLDR",
   "keywords": [
     "unicode",

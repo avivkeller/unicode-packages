@@ -1,5 +1,11 @@
 # cldr-yes-no
 
+## 1.2.2
+
+### Patch Changes
+
+- Rebuilt from the latest Unicode data
+
 ## 1.2.1
 
 ### Patch Changes

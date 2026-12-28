@@ -1,6 +1,6 @@
 {
   "name": "cldr-region-codes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Convert country and region codes between ISO 3166 alpha-2, alpha-3 and numeric (\"US\" ↔ \"USA\" ↔ \"840\"), based on the Unicode CLDR",
   "keywords": [
     "unicode",

@@ -1,6 +1,6 @@
 {
   "name": "cldr-locale-fallback",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find the fallback chain of a locale for loading translations (\"es-MX\" → \"es-419\" → \"es\", \"zh-TW\" → \"zh-Hant\"), based on the Unicode CLDR",
   "keywords": [
     "unicode",
